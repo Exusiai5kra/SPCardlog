@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="static/assets/banner_silverpalace.png" alt="《白银之城》Silver Palace" width="440" />
+<img src="static/assets/game_icon.png" alt="《白银之城》Silver Palace" width="148" />
 
 # SPCardlog · 《白银之城》破幕记录统计工具
 
