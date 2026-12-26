@@ -1,0 +1,24 @@
+# Python & Virtual Environment
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# PyInstaller Build Outputs
+build/
+dist/
+*.spec
+
+# Local User Data, Certs & Logs (Never Commit!)
+data/
+logs/
+certs/
+*.db
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

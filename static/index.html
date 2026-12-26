@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《白银之城》破幕档案局 · Silver Palace</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            abyss: '#090C14',
+            manor: '#101624',
+            parlor: '#161F32',
+            filigree: '#2B354D',
+            gilt: '#D6B67A',
+            giltlight: '#F2E3C2',
+            giltdim: '#8F7547',
+            silver: '#DCE4F0',
+            mist: '#8C9AB2',
+          },
+          fontFamily: {
+            serif: ['"Noto Serif SC"', '"Songti SC"', 'Georgia', 'serif'],
+            sans: ['"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"DIN Alternate"', 'Consolas', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090C14;
+      color: #DCE4F0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .sp-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-size: cover;
+      background-position: center top;
+      opacity: 0.14;
+      filter: saturate(0.75) blur(2px);
+      pointer-events: none;
+    }
+    .sp-backdrop-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(214, 182, 122, 0.12), transparent 55%),
+        linear-gradient(180deg, rgba(9, 12, 20, 0.55) 0%, rgba(9, 12, 20, 0.94) 52%, #090C14 100%);
+      pointer-events: none;
+    }
+    .sp-card {
+      background: linear-gradient(165deg, rgba(22, 31, 50, 0.88), rgba(13, 18, 30, 0.94));
+      border: 1px solid rgba(214, 182, 122, 0.24);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(242, 227, 194, 0.08);
+      backdrop-filter: blur(8px);
+      position: relative;
+    }
+    .sp-card:hover {
+      border-color: rgba(214, 182, 122, 0.42);
+    }
+    .sp-divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(214, 182, 122, 0.42), transparent);
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #090C14; }
+    ::-webkit-scrollbar-thumb { background: #2B354D; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #D6B67A; }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-gilt/30 selection:text-giltlight">
+  <div id="app" class="relative min-h-screen">
+    <!-- Official Silver Palace Atmospheric Backdrop -->
+    <div
+      v-if="charAssets.backgrounds.hero"
+      class="sp-backdrop"
+      :style="{ backgroundImage: `url(${charAssets.backgrounds.hero})` }"
+    ></div>
+    <div class="sp-backdrop-vignette"></div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5">
+      <!-- Top Ornate Silver Palace Navigation Bar -->
+      <header class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-gilt/20">
+        <div class="flex items-center gap-3.5">
+          <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-gilt/30 to-manor border border-gilt/60 flex items-center justify-center font-serif text-lg font-bold text-giltlight shadow-inner">
+            银
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-serif text-lg sm:text-xl font-bold tracking-wider text-giltlight">
+                《白银之城》破幕档案局
+              </h1>
+              <span class="text-[10px] font-mono tracking-widest uppercase px-2 py-0.5 rounded bg-gilt/15 border border-gilt/35 text-gilt">
+                SILVER PALACE
+              </span>
+            </div>
+            <p class="text-[11px] text-mist mt-0.5">
+              侦探事务所破幕统计 · 歪常驻不重置 100 抽大保底 · 官方期望出金分析
+            </p>
+          </div>
+        </div>
+
+        <!-- Clean 3-Tab Switcher -->
+        <nav class="flex items-center gap-1.5 bg-manor/90 border border-gilt/25 p-1 rounded-xl">
+          <button
+            v-for="tab in tabs"
+            :key="tab.id"
+            @click="switchTab(tab.id)"
+            class="px-4 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5"
+            :class="activeTab === tab.id
+              ? 'bg-gradient-to-r from-giltdim via-gilt to-giltlight text-abyss shadow'
+              : 'text-mist hover:text-giltlight'"
+          >
+            <span>{{ tab.label }}</span>
+            <span
+              v-if="tab.id === 'sync' && proxyStatus.state === 'running'"
+              class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"
+            ></span>
+          </button>
+        </nav>
+      </header>
+
+      <!-- Toast -->
+      <div
+        v-if="toast.message"
+        class="mb-4 px-4 py-2.5 rounded-xl border text-xs flex items-center justify-between backdrop-blur"
+        :class="toast.type === 'error'
+          ? 'bg-rose-950/75 border-rose-500/45 text-rose-200'
+          : 'bg-emerald-950/65 border-emerald-500/45 text-emerald-200'"
+      >
+        <span>{{ toast.message }}</span>
+        <button @click="toast.message = ''" class="ml-4 opacity-70 hover:opacity-100">关闭</button>
+      </div>
+
+      <!-- ==================== TAB 1: SILVER PALACE ANALYTICS DASHBOARD ==================== -->
+      <section v-show="activeTab === 'dashboard'" class="space-y-5">
+
+        <!-- Hero Detective Archive Card with Official 2D Portrait Backdrop -->
+        <div class="sp-card rounded-2xl p-5 sm:p-6 overflow-hidden">
+          <!-- Featured Official 2D Character Portrait on Right Edge -->
+          <img
+            v-if="featuredPortraitUrl"
+            :src="featuredPortraitUrl"
+            alt="official portrait"
+            class="hidden xl:block pointer-events-none select-none absolute -right-6 -top-8 h-[320px] object-contain opacity-25 mix-blend-lighten"
+          />
+
+          <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <!-- Left: Detective Profile & Actions -->
+            <div class="flex items-start sm:items-center gap-4">
+              <div class="w-16 h-16 rounded-xl bg-gradient-to-br from-gilt/25 to-abyss border border-gilt/55 overflow-hidden flex items-center justify-center shrink-0 shadow-lg">
+                <img
+                  v-if="featuredAvatarUrl"
+                  :src="featuredAvatarUrl"
+                  alt="avatar"
+                  class="w-full h-full object-cover"
+                />
+                <span v-else class="font-serif text-2xl font-bold text-giltlight">银</span>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select
+                    v-model="activeUid"
+                    @change="loadAnalysis"
+                    class="bg-abyss/80 border border-gilt/35 rounded-lg px-3 py-1 text-sm font-mono font-bold text-giltlight focus:outline-none focus:border-gilt cursor-pointer"
+                  >
+                    <option v-if="uids.length === 0" value="" class="bg-manor text-mist">尚未导入侦探档案</option>
+                    <option v-for="u in uids" :key="u" :value="u" class="bg-manor text-silver">UID {{ u }}</option>
+                  </select>
+                  <span
+                    v-if="analysis && totalMainPulls > 0"
+                    class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border"
+                    :class="luckBadge.cls"
+                  >
+                    ❖ {{ luckBadge.label }}
+                  </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 mt-3">
+                  <button
+                    @click="switchTab('sync')"
+                    class="px-4 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-giltdim via-gilt to-giltlight text-abyss hover:brightness-110 transition cursor-pointer shadow"
+                  >
+                    {{ proxyStatus.state === 'running' ? '● 正在监听破幕记录...' : '一键同步破幕记录' }}
+                  </button>
+                  <button
+                    @click="exportUigf(false)"
+                    :disabled="!activeUid"
+                    class="px-3 py-1.5 rounded-lg text-xs bg-parlor/90 hover:bg-parlor text-silver border border-gilt/25 transition cursor-pointer disabled:opacity-40"
+                  >
+                    导出当前账号
+                  </button>
+                  <button
+                    v-if="uids.length > 1"
+                    @click="exportUigf(true)"
+                    class="px-3 py-1.5 rounded-lg text-xs bg-parlor/90 hover:bg-parlor text-giltlight border border-gilt/35 transition cursor-pointer"
+                  >
+                    导出全部({{ uids.length }})
+                  </button>
+                  <label class="px-3 py-1.5 rounded-lg text-xs bg-parlor/90 hover:bg-parlor text-silver border border-gilt/25 transition cursor-pointer" title="支持单账号/多账号 JSON 增量去重合并">
+                    导入合并
+                    <input type="file" accept=".json" class="hidden" @change="importUigf" />
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: 5 KPI Cards Including Expected 5★ & Expected UP -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 lg:min-w-[600px]">
+              <div class="bg-abyss/75 border border-gilt/20 rounded-xl px-3.5 py-2.5">
+                <div class="text-[11px] text-mist">累计破幕</div>
+                <div class="text-2xl font-mono font-bold tabular-nums text-giltlight mt-0.5">
+                  {{ totalMainPulls }}
+                </div>
+                <div class="text-[10px] text-mist font-mono">4★ {{ totalMain4Star }}</div>
+              </div>
+
+              <div class="bg-abyss/75 border border-gilt/20 rounded-xl px-3.5 py-2.5">
+                <div class="text-[11px] text-mist">实际 / 期望出金</div>
+                <div class="flex items-baseline gap-1 mt-0.5 font-mono tabular-nums">
+                  <span class="text-2xl font-bold text-gilt">{{ totalMain5Star }}</span>
+                  <span class="text-xs text-mist">/ {{ totalExpected5Star }}</span>
+                </div>
+                <div class="text-[10px] font-mono" :class="deltaClass(totalLuckDelta5Star)">
+                  {{ formatDelta(totalLuckDelta5Star) }} 金
+                </div>
+              </div>
+
+              <div class="bg-abyss/75 border border-gilt/20 rounded-xl px-3.5 py-2.5">
+                <div class="text-[11px] text-mist">实际 / 期望 UP</div>
+                <div class="flex items-baseline gap-1 mt-0.5 font-mono tabular-nums">
+                  <span class="text-2xl font-bold text-giltlight">{{ totalMainUp5Star }}</span>
+                  <span class="text-xs text-mist">/ {{ totalExpectedUp5Star }}</span>
+                </div>
+                <div class="text-[10px] font-mono" :class="deltaClass(totalLuckDeltaUp5Star)">
+                  {{ formatDelta(totalLuckDeltaUp5Star) }} UP
+                </div>
+              </div>
+
+              <div class="bg-abyss/75 border border-gilt/20 rounded-xl px-3.5 py-2.5">
+                <div class="text-[11px] text-mist">平均每金</div>
+                <div class="text-2xl font-mono font-bold tabular-nums text-silver mt-0.5">
+                  {{ analysis && analysis.avg_pulls_per_5star !== null ? analysis.avg_pulls_per_5star : '-' }}
+                </div>
+                <div class="text-[10px] text-mist font-mono">
+                  出金率 {{ analysis ? analysis.overall_5star_rate : 0 }}%
+                </div>
+              </div>
+
+              <div class="bg-abyss/75 border border-gilt/20 rounded-xl px-3.5 py-2.5 col-span-2 sm:col-span-1">
+                <div class="text-[11px] text-mist">限定不歪率</div>
+                <div class="text-2xl font-mono font-bold tabular-nums text-emerald-300 mt-0.5">
+                  {{ analysis && analysis.up_win_rate !== null ? analysis.up_win_rate + '%' : '-' }}
+                </div>
+                <div class="text-[10px] text-mist font-mono">
+                  UP {{ totalMainUp5Star }} / 歪 {{ totalMainOffBanner }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -> Directs Straight to Guided Wizard -->
+        <div
+          v-if="!analysis || totalMainPulls === 0"
+          class="sp-card rounded-2xl p-12 text-center"
+        >
+          <div class="font-serif text-4xl text-gilt/60 mb-3">❖</div>
+          <h2 class="font-serif text-xl font-bold text-giltlight">侦探档案柜尚未录入记录</h2>
+          <p class="text-xs sm:text-sm text-mist mt-2 max-w-md mx-auto leading-relaxed">
+            只需跟随「一键同步向导」完成简单 3 步（无需关闭加速器/TUN），即可自动导入你在《白银之城》的全部破幕记录并生成专属保底与期望分析报告。
+          </p>
+          <button
+            @click="switchTab('sync')"
+            class="mt-6 px-6 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-giltdim via-gilt to-giltlight text-abyss hover:brightness-110 transition cursor-pointer shadow-lg"
+          >
+            开始同步破幕记录 →
+          </button>
+        </div>
+
+        <template v-else>
+          <!-- 4 Main Pools Filter Bar (No Beginner Pool) -->
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button
+              @click="selectedPoolFilter = 'all'"
+              class="shrink-0 px-4 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-2"
+              :class="selectedPoolFilter === 'all'
+                ? 'bg-gradient-to-r from-giltdim via-gilt to-giltlight text-abyss border-gilt shadow'
+                : 'bg-manor/85 text-mist border-gilt/20 hover:text-giltlight hover:border-gilt/40'"
+            >
+              <span>全部卡池</span>
+              <span class="font-mono text-[11px] opacity-80">{{ totalMainPulls }}</span>
+            </button>
+            <button
+              v-for="pk in poolOrder"
+              :key="pk"
+              @click="selectedPoolFilter = pk"
+              class="shrink-0 px-4 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-2"
+              :class="selectedPoolFilter === pk
+                ? 'bg-gradient-to-r from-giltdim via-gilt to-giltlight text-abyss border-gilt shadow'
+                : 'bg-manor/85 text-mist border-gilt/20 hover:text-giltlight hover:border-gilt/40'"
+            >
+              <span>{{ poolNameMap[pk] }}</span>
+              <span class="font-mono text-[11px] opacity-80">{{ analysis.pools[pk]?.total_pulls || 0 }}</span>
+            </button>
+          </div>
+
+          <!-- 4 Pool Cards (Styled with Character Theme Color Glow) -->
+          <div class="space-y-5">
+            <div
+              v-for="poolKey in visiblePools"
+              :key="poolKey"
+              class="sp-card rounded-2xl p-5 sm:p-6 overflow-hidden relative"
+              :style="getPoolThemeStyle(poolKey)"
+            >
+              <!-- Subtle Top Accent Line in Character Theme Color -->
+              <div
+                class="absolute top-0 left-0 right-0 h-[2px] opacity-80"
+                :style="{ background: `linear-gradient(90deg, ${getPoolThemeColor(poolKey)}, transparent 75%)` }"
+              ></div>
+
+              <template v-if="analysis.pools[poolKey]">
+                <div class="relative z-10">
+                  <!-- Pool Header -->
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h3 class="font-serif text-lg font-bold text-giltlight">{{ analysis.pools[poolKey].pool_name }}</h3>
+                      <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-abyss/80 border border-gilt/30 text-gilt">
+                        {{ analysis.pools[poolKey].hard_pity }} 抽保底
+                      </span>
+                      <span
+                        v-if="poolKey === 'limited_char'"
+                        class="text-[10px] px-2 py-0.5 rounded bg-gilt/15 border border-gilt/35 text-giltlight"
+                      >
+                        歪常驻不重置 100 抽大保底
+                      </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 text-xs font-mono text-mist">
+                      <span>总 <b class="text-silver">{{ analysis.pools[poolKey].total_pulls }}</b> 抽</span>
+                      <span>
+                        出金 <b class="text-gilt">{{ analysis.pools[poolKey].five_star_count }}</b>
+                        <span class="text-[10px] text-mist">/期望 {{ analysis.pools[poolKey].expected_5star }}</span>
+                      </span>
+                      <span v-if="poolKey === 'limited_char' || poolKey === 'limited_weapon'">
+                        UP <b class="text-giltlight">{{ analysis.pools[poolKey].up_five_star_count }}</b>
+                        <span class="text-[10px] text-mist">/期望 {{ analysis.pools[poolKey].expected_up_5star }}</span>
+                      </span>
+                      <span>均金 <b class="text-silver">{{ analysis.pools[poolKey].avg_pulls_per_5star ?? '-' }}</b></span>
+                    </div>
+                  </div>
+
+                  <!-- Dual Pity Progress for 限时剧目 -->
+                  <div v-if="poolKey === 'limited_char'" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 mb-4">
+                    <div class="bg-abyss/80 border border-gilt/35 rounded-xl p-3.5">
+                      <div class="flex items-baseline justify-between mb-2">
+                        <span class="text-xs font-semibold text-giltlight">① 当期限定保底进度（歪常驻不重置）</span>
+                        <div class="font-mono tabular-nums">
+                          <span class="text-xl font-black text-gilt">{{ analysis.pools[poolKey].limited_up_pity }}</span>
+                          <span class="text-xs text-mist"> / 100 抽</span>
+                        </div>
+                      </div>
+                      <div class="w-full h-2.5 bg-parlor rounded-full overflow-hidden">
+                        <div
+                          class="h-full rounded-full bg-gradient-to-r from-giltdim via-gilt to-giltlight transition-all duration-500"
+                          :style="{ width: Math.min(100, analysis.pools[poolKey].limited_up_pity) + '%' }"
+                        ></div>
+                      </div>
+                      <div class="flex justify-between text-[11px] text-mist mt-1.5">
+                        <span>仅出当期限定 UP 归零</span>
+                        <span class="text-gilt font-medium">最多再抽 {{ analysis.pools[poolKey].limited_up_remaining }} 抽必出 UP</span>
+                      </div>
+                    </div>
+
+                    <div class="bg-abyss/80 border border-filigree rounded-xl p-3.5">
+                      <div class="flex items-baseline justify-between mb-2">
+                        <span class="text-xs font-semibold text-silver">② 距上一个五星（含常驻）</span>
+                        <div class="font-mono tabular-nums">
+                          <span class="text-xl font-black text-silver">{{ analysis.pools[poolKey].pity_since_last_5star }}</span>
+                          <span class="text-xs text-mist"> 抽</span>
+                        </div>
+                      </div>
+                      <div class="w-full h-2.5 bg-parlor rounded-full overflow-hidden">
+                        <div
+                          class="h-full rounded-full transition-all duration-500"
+                          :class="pityBarClass(analysis.pools[poolKey].pity_since_last_5star)"
+                          :style="{ width: Math.min(100, analysis.pools[poolKey].pity_since_last_5star) + '%' }"
+                        ></div>
+                      </div>
+                      <div class="flex justify-between text-[11px] text-mist mt-1.5">
+                        <span>任意五星（含歪常驻）即归零</span>
+                        <span>UP 均耗 {{ analysis.pools[poolKey].avg_pulls_per_up_5star ?? '-' }} 抽</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Standard Pity Progress for Other 3 Pools -->
+                  <div v-else class="grid grid-cols-1 gap-3 mb-4" :class="analysis.pools[poolKey].selector_target ? 'md:grid-cols-2' : ''">
+                    <div class="bg-abyss/80 border border-filigree rounded-xl p-3.5">
+                      <div class="flex items-baseline justify-between mb-1.5">
+                        <span class="text-xs text-mist">当前已垫（距上一金）</span>
+                        <div class="font-mono tabular-nums">
+                          <span class="text-lg font-black text-silver">{{ analysis.pools[poolKey].pity_since_last_5star }}</span>
+                          <span class="text-xs text-mist"> / {{ analysis.pools[poolKey].hard_pity }}</span>
+                        </div>
+                      </div>
+                      <div class="w-full h-2 bg-parlor rounded-full overflow-hidden">
+                        <div
+                          class="h-full rounded-full transition-all duration-500"
+                          :class="pityBarClass(analysis.pools[poolKey].pity_since_last_5star)"
+                          :style="{ width: Math.min(100, (analysis.pools[poolKey].pity_since_last_5star / analysis.pools[poolKey].hard_pity) * 100) + '%' }"
+                        ></div>
+                      </div>
+                    </div>
+
+                    <!-- 200-Pull Standard Selector -->
+                    <div v-if="analysis.pools[poolKey].selector_target" class="bg-abyss/80 border border-gilt/30 rounded-xl p-3.5">
+                      <div class="flex items-baseline justify-between mb-1.5">
+                        <span class="text-xs text-giltlight">200 抽常驻自选进度</span>
+                        <div class="font-mono tabular-nums">
+                          <span class="text-lg font-black text-gilt">{{ analysis.pools[poolKey].selector_progress }}</span>
+                          <span class="text-xs text-mist"> / {{ analysis.pools[poolKey].selector_target }}</span>
+                        </div>
+                      </div>
+                      <div class="w-full h-2 bg-parlor rounded-full overflow-hidden">
+                        <div
+                          class="h-full rounded-full bg-gradient-to-r from-giltdim to-giltlight"
+                          :style="{ width: Math.min(100, (analysis.pools[poolKey].selector_progress / analysis.pools[poolKey].selector_target) * 100) + '%' }"
+                        ></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 5-Star History List with Official Character Avatars -->
+                  <div class="sp-divider my-3.5"></div>
+                  <div>
+                    <div class="flex items-center justify-between text-[11px] text-mist mb-2.5">
+                      <span>五星出货档案（绿 ≤40 / 橙 41-70 / 红 &gt;70）</span>
+                      <span class="font-mono">共 {{ analysis.pools[poolKey].five_star_history.length }} 金</span>
+                    </div>
+
+                    <div
+                      v-if="analysis.pools[poolKey].five_star_history.length === 0"
+                      class="text-xs text-mist/70 py-4 text-center bg-abyss/50 rounded-xl border border-dashed border-gilt/20"
+                    >
+                      该卡池暂无五星出货记录
+                    </div>
+
+                    <div v-else class="space-y-2.5">
+                      <div
+                        v-for="ev in [...analysis.pools[poolKey].five_star_history].reverse()"
+                        :key="ev.record_id"
+                        class="flex items-center gap-3.5 bg-abyss/75 border border-gilt/20 rounded-xl px-3.5 py-2.5"
+                      >
+                        <!-- Official Character Avatar or Official Motive Card -->
+                        <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-gilt/25 to-abyss border border-gilt/55 overflow-hidden flex items-center justify-center shrink-0 shadow">
+                          <img
+                            v-if="getItemAsset(ev.item_name, ev.item_type, 5)?.avatar"
+                            :src="getItemAsset(ev.item_name, ev.item_type, 5).avatar"
+                            :alt="ev.item_name"
+                            class="w-full h-full object-cover"
+                            loading="lazy"
+                          />
+                          <span v-else class="font-serif text-base font-bold text-giltlight">
+                            {{ ev.item_type === '动机' ? '✦' : ev.item_name.slice(0, 1) }}
+                          </span>
+                          <span
+                            v-if="poolKey === 'limited_char' || poolKey === 'limited_weapon'"
+                            class="absolute bottom-0 right-0 text-[9px] font-black px-1.5 py-0.2 rounded-tl-md leading-tight"
+                            :class="ev.is_up ? 'bg-gilt text-abyss' : 'bg-rose-600 text-white'"
+                          >
+                            {{ ev.is_up ? 'UP' : '歪' }}
+                          </span>
+                        </div>
+
+                        <!-- Pull Details + Horizontal Colored Bar -->
+                        <div class="flex-1 min-w-0">
+                          <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <div class="flex items-center gap-2 truncate">
+                              <span class="font-serif text-sm font-bold text-giltlight truncate">{{ ev.item_name }}</span>
+                              <span class="text-[10px] px-1.5 py-0.2 rounded bg-parlor text-mist border border-filigree">{{ ev.item_type }}</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-mist shrink-0">{{ ev.gacha_time.slice(5, 16) }}</span>
+                          </div>
+
+                          <div class="flex items-center gap-2.5">
+                            <div class="flex-1 h-3.5 bg-parlor rounded-full overflow-hidden">
+                              <div
+                                class="h-full rounded-full transition-all duration-500"
+                                :class="tierBarClass(ev.color_tier)"
+                                :style="{ width: Math.max(8, Math.min(100, (ev.pity_since_last_5star / analysis.pools[poolKey].hard_pity) * 100)) + '%' }"
+                              ></div>
+                            </div>
+                            <span class="font-mono tabular-nums text-xs font-black min-w-[54px] text-right" :class="tierTextClass(ev.color_tier)">
+                              {{ ev.pity_since_last_5star }} 抽
+                            </span>
+                          </div>
+
+                          <div
+                            v-if="ev.limited_pity_at_pull !== null"
+                            class="text-[10px] font-mono text-mist mt-1"
+                          >
+                            {{ ev.is_up ? '限定大保底第 ' + ev.limited_pity_at_pull + ' / 100 抽' : '歪常驻（限定大保底保留 ' + ev.limited_pity_at_pull + ' / 100 抽）' }}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- End of 4 Pool Cards -->
+        </template>
+      </section>
+
+      <!-- ==================== TAB 2: FOOLPROOF 3-STEP SYNC WIZARD ==================== -->
+      <section v-show="activeTab === 'sync'" class="space-y-5">
+        <div class="sp-card rounded-2xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+              <h2 class="font-serif text-xl font-bold text-giltlight">一键同步向导</h2>
+              <p class="text-xs text-mist mt-1">
+                全程自动配置并还原系统代理，无需关闭加速器 / TUN 代理，无需管理员权限，按以下 3 步操作即可。
+              </p>
+            </div>
+            <span class="text-xs font-mono px-3 py-1 rounded-full border" :class="proxyStateClass(proxyStatus.state)">
+              {{ proxyStatus.state === 'running' ? '● 监听中（请去游戏点开破幕记录）' : '○ 未启动监听' }}
+            </span>
+          </div>
+
+          <!-- Step 1: Certificate Check -->
+          <div class="rounded-xl border p-4 mb-4 transition" :class="certStatus?.installed ? 'bg-emerald-950/20 border-emerald-500/35' : 'bg-amber-950/25 border-amber-500/45'">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div
+                  class="w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs font-bold shrink-0 mt-0.5"
+                  :class="certStatus?.installed ? 'bg-emerald-500 text-abyss' : 'bg-gilt text-abyss'"
+                >
+                  {{ certStatus?.installed ? '✓' : '1' }}
+                </div>
+                <div>
+                  <div class="text-sm font-bold" :class="certStatus?.installed ? 'text-emerald-300' : 'text-giltlight'">
+                    第一步：HTTPS 抓取证书检测
+                    <span v-if="certStatus?.installed" class="ml-2 text-xs font-normal text-emerald-400">已就绪，直接看第二步</span>
+                  </div>
+                  <p v-if="!certStatus?.installed" class="text-xs text-amber-100/85 mt-1 leading-relaxed">
+                    每台电脑仅需安装一次：点击右侧 <b class="text-giltlight">「一键安装证书」</b>，在弹出的 Windows 安全窗口中点击 <b class="text-giltlight">「是」</b> 即可完成，无需打开命令行或管理员权限。
+                  </p>
+                </div>
+              </div>
+              <div v-if="!certStatus?.installed" class="flex flex-wrap gap-2 shrink-0">
+                <button
+                  @click="installCertOneClick"
+                  :disabled="installingCert"
+                  class="px-4 py-2 rounded-lg text-xs font-bold bg-gradient-to-r from-giltdim via-gilt to-giltlight text-abyss hover:brightness-110 transition cursor-pointer disabled:opacity-50"
+                >
+                  {{ installingCert ? '请在弹窗中点「是」...' : '一键安装证书' }}
+                </button>
+                <button
+                  @click="refreshProxyStatus"
+                  class="px-3 py-2 rounded-lg text-xs bg-parlor text-silver border border-filigree cursor-pointer"
+                >
+                  重新检测
+                </button>
+              </div>
+              <div v-else class="shrink-0">
+                <button
+                  @click="uninstallCertOneClick"
+                  class="px-3 py-1.5 rounded-lg text-[11px] bg-abyss/70 hover:bg-rose-950/60 text-mist hover:text-rose-200 border border-filigree hover:border-rose-500/40 transition cursor-pointer"
+                >
+                  用完后卸载证书
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: One-Click Start & In-Game Checklist -->
+          <div class="rounded-xl border p-5 mb-4" :class="proxyStatus.state === 'running' ? 'bg-gilt/10 border-gilt/55' : 'bg-abyss/65 border-gilt/25'">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+              <div class="flex items-start gap-3">
+                <div class="w-7 h-7 rounded-full bg-gilt text-abyss flex items-center justify-center font-mono text-xs font-bold shrink-0 mt-0.5">
+                  2
+                </div>
+                <div>
+                  <div class="text-sm font-bold text-giltlight">第二步：开启自动监听，去游戏里点开 4 个卡池</div>
+                  <p class="text-xs text-mist mt-1">
+                    点右侧按钮开启监听后，切回《白银之城》，依次点开 4 个卡池的 <b class="text-giltlight">「破幕记录」第 1 页</b>（每个池子打开停 1 秒即可，后台会自动翻完所有页）。
+                  </p>
+                </div>
+              </div>
+              <button
+                v-if="proxyStatus.state !== 'running' && proxyStatus.state !== 'starting'"
+                @click="startProxy"
+                class="shrink-0 px-6 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-giltdim via-gilt to-giltlight text-abyss hover:brightness-110 transition cursor-pointer shadow-lg"
+              >
+                ▶ 开始自动监听
+              </button>
+              <button
+                v-else
+                @click="stopProxy"
+                class="shrink-0 px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600/80 hover:bg-rose-600 text-white transition cursor-pointer"
+              >
+                ■ 暂停监听
+              </button>
+            </div>
+
+            <!-- 4-Pool Live Sync Checklist Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div
+                v-for="pk in poolOrder"
+                :key="pk"
+                class="rounded-xl border px-3.5 py-3 transition"
+                :class="(analysis?.pools?.[pk]?.total_pulls || 0) > 0
+                  ? 'bg-emerald-950/25 border-emerald-500/40'
+                  : 'bg-manor/70 border-filigree'"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="font-serif text-sm font-bold text-giltlight">{{ poolNameMap[pk] }}</span>
+                  <span
+                    class="text-xs font-bold"
+                    :class="(analysis?.pools?.[pk]?.total_pulls || 0) > 0 ? 'text-emerald-400' : 'text-mist/60'"
+                  >
+                    {{ (analysis?.pools?.[pk]?.total_pulls || 0) > 0 ? '✓ 已同步' : '待点开' }}
+                  </span>
+                </div>
+                <div class="text-xs font-mono text-mist mt-1">
+                  已收录 <b class="text-silver">{{ analysis?.pools?.[pk]?.total_pulls || 0 }}</b> 抽
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Fetcher Progress Strip -->
+            <div class="mt-3.5 bg-abyss/90 border border-filigree rounded-xl px-3.5 py-2.5 font-mono text-[11px] text-silver/90 max-h-28 overflow-y-auto space-y-1">
+              <div v-if="!fetcherStatus.logs || fetcherStatus.logs.length === 0" class="text-mist">
+                等待游戏内打开「破幕记录」...（如触发 429 限流会自动等待重试，无需手动操作）
+              </div>
+              <div v-for="(line, idx) in fetcherStatus.logs" :key="idx">{{ line }}</div>
+            </div>
+          </div>
+
+          <!-- Step 3: Finish & Restore System Proxy -->
+          <div class="rounded-xl border border-gilt/25 bg-abyss/65 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-7 h-7 rounded-full bg-gilt/25 border border-gilt/60 text-giltlight flex items-center justify-center font-mono text-xs font-bold shrink-0 mt-0.5">
+                3
+              </div>
+              <div>
+                <div class="text-sm font-bold text-giltlight">第三步：完成同步并查看我的破幕报告</div>
+                <p class="text-xs text-mist mt-0.5">
+                  上方需要统计的卡池都同步完成后，点击右侧按钮会自动关闭监听、还原 Windows 系统代理，并立刻展示你的分析面板。
+                </p>
+              </div>
+            </div>
+            <button
+              @click="finishSyncAndView"
+              class="shrink-0 px-6 py-2.5 rounded-xl text-sm font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/50 transition cursor-pointer"
+            >
+              ✓ 完成并查看报告
+            </button>
+          </div>
+        </div>
+
+        <!-- Collapsed Advanced Developer Settings (Safe from Accidental Clicks) -->
+        <details class="sp-card rounded-2xl p-5">
+          <summary class="text-xs font-semibold text-mist hover:text-giltlight cursor-pointer select-none">
+            ⚙ 高级开发者选项（如果你不知道这是做什么的，请不要修改或开启）
+          </summary>
+
+          <div class="mt-4 space-y-4">
+            <div class="rounded-lg bg-amber-950/35 border border-amber-500/40 px-3.5 py-2.5 text-xs text-amber-200/90">
+              ⚠ 提示：以下均为非默认高级选项。如果你不知道这是做什么的，请保持默认设置不要修改或开启（尤其不要随意切换至 local 驱动模式或开启探针日志）。
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div class="bg-abyss border border-filigree rounded-lg p-3">
+                <label class="block text-mist mb-1">拦截模式（非默认勿改）</label>
+                <div class="text-[10px] text-amber-300/80 mb-1.5">如果你不知道这是做什么的，请保持默认</div>
+                <select
+                  v-model="proxyForm.mode"
+                  class="w-full bg-manor border border-filigree rounded px-2.5 py-1.5 text-silver focus:outline-none focus:border-gilt"
+                >
+                  <option value="regular">自动系统代理 (127.0.0.1:8899 · 默认推荐)</option>
+                  <option value="local">进程级透明拦截 (local · 需管理员/驱动)</option>
+                </select>
+              </div>
+              <div class="bg-abyss border border-filigree rounded-lg p-3">
+                <label class="block text-mist mb-1">游戏进程名（仅 local 模式用）</label>
+                <div class="text-[10px] text-amber-300/80 mb-1.5">如果你不知道这是做什么的，请不要修改</div>
+                <input
+                  v-model="proxyForm.process_name"
+                  type="text"
+                  class="w-full bg-manor border border-filigree rounded px-2.5 py-1.5 font-mono text-silver focus:outline-none focus:border-gilt"
+                />
+              </div>
+              <div class="bg-abyss border border-filigree rounded-lg p-3">
+                <label class="block text-mist mb-1">目标破幕 API（已自动配置）</label>
+                <div class="text-[10px] text-amber-300/80 mb-1.5">如果你不知道这是做什么的，请不要修改</div>
+                <input
+                  v-model="proxyForm.target_url_pattern"
+                  type="text"
+                  class="w-full bg-manor border border-filigree rounded px-2.5 py-1.5 font-mono text-gilt focus:outline-none focus:border-gilt"
+                />
+              </div>
+              <div class="bg-abyss border border-filigree rounded-lg p-3 flex flex-col justify-between">
+                <div>
+                  <label class="flex items-center gap-2 cursor-pointer text-silver">
+                    <input type="checkbox" v-model="proxyForm.sniffer_mode" class="accent-gilt" />
+                    <span>开启探针日志模式</span>
+                  </label>
+                  <div class="text-[10px] text-amber-300/80 mt-1">如果你不知道这是做什么的，请不要开启</div>
+                </div>
+                <button
+                  @click="saveProxyConfig"
+                  class="mt-2 w-full py-1.5 rounded bg-parlor text-giltlight border border-gilt/40 cursor-pointer"
+                >
+                  保存配置
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-mist">已捕获 HTTPS JSON 样本：{{ samples.length }} 条</span>
+              <div class="flex items-center gap-2">
+                <label class="flex items-center gap-1 text-mist cursor-pointer">
+                  <input type="checkbox" v-model="onlyMatchedSamples" @change="refreshSamples" class="accent-gilt" />
+                  仅看关键字命中
+                </label>
+                <button @click="refreshSamples" class="px-2.5 py-1 rounded bg-parlor border border-filigree text-silver cursor-pointer">刷新</button>
+                <button @click="clearSamples" class="px-2.5 py-1 rounded bg-rose-950/60 border border-rose-500/40 text-rose-200 cursor-pointer">清空</button>
+              </div>
+            </div>
+
+            <div v-if="samples.length > 0" class="space-y-2 max-h-72 overflow-y-auto">
+              <div
+                v-for="s in samples"
+                :key="s.id"
+                class="bg-abyss border border-filigree rounded-lg p-2.5 text-xs flex items-center justify-between gap-2"
+              >
+                <div class="min-w-0 font-mono truncate">
+                  <span class="text-gilt mr-1.5">{{ s.method }}</span>
+                  <span class="text-silver">{{ s.host }}{{ s.path }}</span>
+                </div>
+                <button
+                  @click="selectSampleAsTarget(s)"
+                  class="shrink-0 px-2 py-0.5 rounded text-[11px] bg-parlor hover:bg-gilt hover:text-abyss text-gilt border border-gilt/40 cursor-pointer"
+                >
+                  设为目标
+                </button>
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ==================== TAB 3: PER-POOL RECORDS (NO BEGINNER POOL) ==================== -->
+      <section v-show="activeTab === 'records'" class="space-y-4">
+        <!-- Per-Pool Switcher Tabs (Endfield Mini-Program Style) -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+          <button
+            v-for="pk in poolOrder"
+            :key="pk"
+            @click="recordsPoolFilter = pk; recordsOffset = 0; loadRecords()"
+            class="shrink-0 px-4 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-2"
+            :class="recordsPoolFilter === pk
+              ? 'bg-gradient-to-r from-giltdim via-gilt to-giltlight text-abyss border-gilt shadow'
+              : 'bg-manor/85 text-mist border-gilt/20 hover:text-giltlight hover:border-gilt/40'"
+          >
+            <span>{{ poolNameMap[pk] }}</span>
+            <span class="font-mono text-[11px] opacity-80">{{ analysis?.pools?.[pk]?.total_pulls || 0 }}</span>
+          </button>
+        </div>
+
+        <div
+          class="sp-card rounded-2xl p-5 overflow-hidden relative"
+          :style="recordsPoolFilter ? getPoolThemeStyle(recordsPoolFilter) : {}"
+        >
+          <div
+            v-if="recordsPoolFilter"
+            class="absolute top-0 left-0 right-0 h-[2px] opacity-80"
+            :style="{ background: `linear-gradient(90deg, ${getPoolThemeColor(recordsPoolFilter)}, transparent 75%)` }"
+          ></div>
+
+          <div class="relative z-10">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 class="font-serif text-lg font-bold text-giltlight">
+                  {{ poolNameMap[recordsPoolFilter] || '全部卡池' }} · 破幕历史明细
+                </h2>
+                <p class="text-[11px] text-mist font-mono mt-0.5">本池共 {{ recordsTotal }} 条记录</p>
+              </div>
+            </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-gilt/25 text-mist">
+                <th class="py-2.5 px-3">破幕时间</th>
+                <th class="py-2.5 px-3">卡池</th>
+                <th class="py-2.5 px-3">名称</th>
+                <th class="py-2.5 px-3">类型</th>
+                <th class="py-2.5 px-3">星级</th>
+                <th class="py-2.5 px-3">标记</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-filigree/50">
+              <tr v-for="r in recordsList" :key="r.record_id" class="hover:bg-parlor/50">
+                <td class="py-2 px-3 font-mono text-mist">{{ r.gacha_time }}</td>
+                <td class="py-2 px-3 text-silver">{{ poolNameMap[r.pool_type] || r.pool_type }}</td>
+                <td class="py-2 px-3">
+                  <div class="flex items-center gap-2">
+                    <img
+                      v-if="getItemAsset(r.item_name, r.item_type, r.rarity)?.avatar"
+                      :src="getItemAsset(r.item_name, r.item_type, r.rarity).avatar"
+                      class="w-6 h-6 rounded object-cover border border-gilt/40"
+                      loading="lazy"
+                    />
+                    <span
+                      class="font-bold"
+                      :class="r.rarity === 5 ? 'text-giltlight' : r.rarity === 4 ? 'text-purple-300' : 'text-silver/80'"
+                    >
+                      {{ r.item_name }}
+                    </span>
+                  </div>
+                </td>
+                <td class="py-2 px-3 text-mist">{{ r.item_type }}</td>
+                <td class="py-2 px-3 font-mono">
+                  <span :class="r.rarity === 5 ? 'text-gilt' : r.rarity === 4 ? 'text-purple-300' : 'text-slate-500'">
+                    {{ '★'.repeat(r.rarity) }}
+                  </span>
+                </td>
+                <td class="py-2 px-3">
+                  <span v-if="r.rarity === 5 && r.is_up" class="px-1.5 py-0.5 rounded bg-gilt text-abyss font-black text-[10px]">限定 UP</span>
+                  <span v-else-if="r.rarity === 5" class="px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px]">常驻</span>
+                  <span v-else-if="r.rarity === 4 && r.is_up" class="px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px]">4★UP</span>
+                  <span v-else class="text-slate-600">-</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex items-center justify-between mt-4 text-xs text-mist">
+          <span class="font-mono">{{ recordsTotal === 0 ? 0 : recordsOffset + 1 }} - {{ Math.min(recordsOffset + recordsLimit, recordsTotal) }} / {{ recordsTotal }}</span>
+          <div class="flex gap-2">
+            <button @click="prevRecordsPage" :disabled="recordsOffset === 0" class="px-3 py-1 rounded bg-parlor border border-filigree text-silver disabled:opacity-40 cursor-pointer">上一页</button>
+            <button @click="nextRecordsPage" :disabled="recordsOffset + recordsLimit >= recordsTotal" class="px-3 py-1 rounded bg-parlor border border-filigree text-silver disabled:opacity-40 cursor-pointer">下一页</button>
+          </div>
+        </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted, nextTick } = Vue;
+
+    createApp({
+      setup() {
+        const activeTab = ref('dashboard');
+        const tabs = [
+          { id: 'dashboard', label: '破幕分析' },
+          { id: 'sync', label: '一键同步向导' },
+          { id: 'records', label: '历史明细' },
+        ];
+
+        // 4 main Silver Palace pools (no beginner pool)
+        const poolOrder = ['limited_char', 'limited_weapon', 'standard_char', 'standard_weapon'];
+        const poolNameMap = {
+          limited_char: '限时剧目',
+          limited_weapon: '限时独白',
+          standard_char: '固定剧目',
+          standard_weapon: '固定独白',
+        };
+
+        const charAssets = ref({ backgrounds: {}, characters: {}, motives: {} });
+        const portraitModal = ref(null);
+
+        const selectedPoolFilter = ref('all');
+        const uids = ref([]);
+        const activeUid = ref('');
+        const analysis = ref(null);
+        const toast = ref({ message: '', type: 'info' });
+
+        const certStatus = ref(null);
+        const installingCert = ref(false);
+        const proxyStatus = ref({ state: 'idle', last_error: null });
+        const fetcherStatus = ref({ status: 'idle', total_fetched: 0, total_inserted: 0, total_skipped: 0, logs: [] });
+        const proxyForm = ref({
+          mode: 'regular',
+          process_name: 'SilverPalaceClient-Win64-Shipping.exe,EpicWebHelper.exe,SilverPalaceClient.exe',
+          sniffer_mode: true,
+          target_url_pattern: '/server/index.php/gacha/get_list',
+        });
+
+        const samples = ref([]);
+        const onlyMatchedSamples = ref(false);
+
+        const recordsList = ref([]);
+        const recordsTotal = ref(0);
+        const recordsPoolFilter = ref('limited_char');
+        const recordsOffset = ref(0);
+        const recordsLimit = 50;
+
+        const poolChartRef = ref(null);
+        const pityChartRef = ref(null);
+        let poolChartInstance = null;
+        let pityChartInstance = null;
+
+        function getCharAsset(itemName) {
+          if (!itemName) return null;
+          const dict = charAssets.value.characters || {};
+          if (dict[itemName]) return dict[itemName];
+          for (const key of Object.keys(dict)) {
+            if (itemName.includes(key) || key.includes(itemName)) return dict[key];
+          }
+          return null;
+        }
+
+        function getItemAsset(itemName, itemType = '角色', rarity = 5) {
+          if (!itemName) return null;
+          if (itemType === '动机') {
+            const mDict = charAssets.value.motives || {};
+            if (mDict[itemName]) return mDict[itemName];
+            for (const key of Object.keys(mDict)) {
+              if (!key.startsWith('_') && (itemName.includes(key) || key.includes(itemName))) return mDict[key];
+            }
+            if (rarity >= 5 && mDict['_default_5star']) return mDict['_default_5star'];
+            return mDict['_default'] || null;
+          }
+          return getCharAsset(itemName);
+        }
+
+        const charThemeColors = {
+          '灰姑娘': '#DC4C3E',     // 烈焰绯红
+          '厄什栗': '#DC4C3E',
+          '石中流火之谜': '#E07A2F', // 熔岩炽金
+          '红蔷薇': '#E11D48',     // 玫瑰猩红
+          '馨西亚二世': '#E5C06E', // 王室香槟金
+          '馨西亚': '#E5C06E',
+          '雷可司': '#4F8BFF',     // 雷霆秩序蓝
+          '库拉蒂': '#D6B67A',     // 骑士辉金
+          '阿芙': '#E06C4A',       // 炉火暖橙
+          '法索': '#2DD4BF',       // 幽翠冷青
+          '劳伦': '#3B82F6',       // 警徽深蓝
+          '尔阁': '#A78BFA',       // 酒馆紫罗兰
+          '边沁': '#818CF8',       // 石英靛蓝
+          '格林': '#34D399',       // 记者墨绿
+        };
+
+        const defaultPoolThemeColors = {
+          limited_char: '#DC4C3E',
+          limited_weapon: '#E07A2F',
+          standard_char: '#4F8BFF',
+          standard_weapon: '#D6B67A',
+        };
+
+        function getPoolThemeColor(poolKey) {
+          const hist = analysis.value?.pools?.[poolKey]?.five_star_history || [];
+          for (let i = hist.length - 1; i >= 0; i--) {
+            const name = hist[i].item_name || '';
+            if (charThemeColors[name]) return charThemeColors[name];
+            for (const key of Object.keys(charThemeColors)) {
+              if (name.includes(key)) return charThemeColors[key];
+            }
+          }
+          return defaultPoolThemeColors[poolKey] || '#D6B67A';
+        }
+
+        function getPoolThemeStyle(poolKey) {
+          const c = getPoolThemeColor(poolKey);
+          return {
+            background: `radial-gradient(ellipse at 92% 0%, ${c}28 0%, transparent 56%), linear-gradient(165deg, rgba(22, 31, 50, 0.90), rgba(13, 18, 30, 0.96))`,
+            borderColor: `${c}44`,
+          };
+        }
+
+        function openPortraitModal(ev, poolKey = '') {
+          const asset = getItemAsset(ev.item_name, ev.item_type, 5);
+          if (!asset || !asset.portrait) return;
+          portraitModal.value = {
+            name: ev.item_name,
+            fullName: asset.full_name || ev.item_name,
+            career: asset.career || '',
+            quote: asset.quote || '',
+            itemType: ev.item_type,
+            poolName: poolNameMap[poolKey] || '',
+            isUp: ev.is_up,
+            portrait: asset.portrait,
+            time: ev.gacha_time,
+            pity: ev.pity_since_last_5star,
+          };
+        }
+
+        // Totals strictly across the 4 main pools (excluding beginner)
+        const mainPoolsList = computed(() => {
+          if (!analysis.value?.pools) return [];
+          return poolOrder.map(k => analysis.value.pools[k]).filter(Boolean);
+        });
+        const totalMainPulls = computed(() => mainPoolsList.value.reduce((s, p) => s + (p.total_pulls || 0), 0));
+        const totalMain5Star = computed(() => mainPoolsList.value.reduce((s, p) => s + (p.five_star_count || 0), 0));
+        const totalMain4Star = computed(() => mainPoolsList.value.reduce((s, p) => s + (p.four_star_count || 0), 0));
+        const totalMainUp5Star = computed(() => mainPoolsList.value.reduce((s, p) => s + (p.up_five_star_count || 0), 0));
+        const totalMainOffBanner = computed(() => mainPoolsList.value.reduce((s, p) => s + (p.off_banner_five_star_count || 0), 0));
+        const totalExpected5Star = computed(() => Number(mainPoolsList.value.reduce((s, p) => s + (p.expected_5star || 0), 0).toFixed(2)));
+        const totalExpectedUp5Star = computed(() => Number(mainPoolsList.value.reduce((s, p) => s + (p.expected_up_5star || 0), 0).toFixed(2)));
+        const totalLuckDelta5Star = computed(() => Number((totalMain5Star.value - totalExpected5Star.value).toFixed(2)));
+        const totalLuckDeltaUp5Star = computed(() => Number((totalMainUp5Star.value - totalExpectedUp5Star.value).toFixed(2)));
+
+        // Featured official avatar & 2D portrait from latest 5★ character (defaults to 灰姑娘 if none)
+        const latestFiveStarCharAsset = computed(() => {
+          const all5 = [];
+          for (const p of mainPoolsList.value) {
+            for (const ev of (p.five_star_history || [])) {
+              const a = getCharAsset(ev.item_name);
+              if (a && a.portrait) all5.push({ time: ev.gacha_time, asset: a });
+            }
+          }
+          all5.sort((a, b) => b.time.localeCompare(a.time));
+          if (all5.length > 0) return all5[0].asset;
+          return charAssets.value.characters?.['灰姑娘'] || null;
+        });
+
+        const featuredAvatarUrl = computed(() => latestFiveStarCharAsset.value?.avatar || '');
+        const featuredPortraitUrl = computed(() => latestFiveStarCharAsset.value?.portrait || '');
+
+        const visiblePools = computed(() => {
+          if (selectedPoolFilter.value === 'all') return poolOrder;
+          return [selectedPoolFilter.value];
+        });
+
+        const luckBadge = computed(() => {
+          const delta = totalLuckDelta5Star.value;
+          if (totalMain5Star.value === 0) return { label: '尚未出金', cls: 'bg-parlor text-mist border-filigree' };
+          if (delta >= 1.0) return { label: '白银欧皇', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' };
+          if (delta >= 0) return { label: '欧气盈门', cls: 'bg-gilt/20 text-giltlight border-gilt/45' };
+          if (delta >= -1.0) return { label: '波澜不惊', cls: 'bg-sky-500/20 text-sky-200 border-sky-400/40' };
+          return { label: '雾城苦旅', cls: 'bg-rose-500/20 text-rose-300 border-rose-400/40' };
+        });
+
+        function formatDelta(val) {
+          if (val > 0) return '+' + val;
+          return String(val);
+        }
+
+        function deltaClass(val) {
+          if (val > 0) return 'text-emerald-400';
+          if (val < 0) return 'text-rose-400';
+          return 'text-mist';
+        }
+
+        function showToast(message, type = 'info') {
+          toast.value = { message, type };
+          setTimeout(() => {
+            if (toast.value.message === message) toast.value.message = '';
+          }, 4200);
+        }
+
+        async function copyText(text) {
+          try {
+            await navigator.clipboard.writeText(text);
+            showToast('已复制安装命令，请在 PowerShell / CMD 中粘贴回车执行');
+          } catch {
+            showToast('复制失败，请手动选中命令复制', 'error');
+          }
+        }
+
+        function pityBarClass(pity) {
+          if (pity <= 40) return 'bg-emerald-400';
+          if (pity <= 70) return 'bg-amber-400';
+          return 'bg-rose-500';
+        }
+        function tierBarClass(tier) {
+          if (tier === 'green') return 'bg-emerald-400';
+          if (tier === 'orange') return 'bg-amber-400';
+          return 'bg-rose-500';
+        }
+        function tierTextClass(tier) {
+          if (tier === 'green') return 'text-emerald-300';
+          if (tier === 'orange') return 'text-amber-300';
+          return 'text-rose-400';
+        }
+        function proxyStateClass(state) {
+          if (state === 'running') return 'bg-emerald-950/70 text-emerald-300 border-emerald-500/45';
+          if (state === 'error') return 'bg-rose-950/70 text-rose-300 border-rose-500/45';
+          return 'bg-abyss text-mist border-filigree';
+        }
+
+        async function loadCharAssets() {
+          try {
+            const res = await fetch('/static/char_assets.json');
+            if (res.ok) charAssets.value = await res.json();
+          } catch {}
+        }
+
+        async function loadAnalysis() {
+          const q = activeUid.value ? `?uid=${encodeURIComponent(activeUid.value)}` : '';
+          const res = await fetch(`/api/analysis${q}`);
+          const data = await res.json();
+          uids.value = data.uids || [];
+          activeUid.value = data.active_uid || '';
+          analysis.value = data.analysis;
+          await nextTick();
+          renderCharts();
+        }
+
+        function renderCharts() {
+          if (!analysis.value || totalMainPulls.value === 0) return;
+
+          if (poolChartRef.value) {
+            if (!poolChartInstance) poolChartInstance = echarts.init(poolChartRef.value);
+            const names = poolOrder.map(k => poolNameMap[k]);
+            const values = poolOrder.map(k => analysis.value.pools[k]?.total_pulls || 0);
+            const expected = poolOrder.map(k => analysis.value.pools[k]?.expected_5star || 0);
+
+            poolChartInstance.setOption({
+              backgroundColor: 'transparent',
+              tooltip: { trigger: 'axis', backgroundColor: '#101624', borderColor: '#D6B67A', textStyle: { color: '#DCE4F0', fontSize: 12 } },
+              legend: { data: ['破幕抽数', '期望出金'], textStyle: { color: '#8C9AB2', fontSize: 11 }, bottom: 0 },
+              grid: { left: 38, right: 36, top: 18, bottom: 36 },
+              xAxis: { type: 'category', data: names, axisLabel: { color: '#DCE4F0', fontSize: 11 }, axisLine: { lineStyle: { color: '#2B354D' } } },
+              yAxis: [
+                { type: 'value', axisLabel: { color: '#8C9AB2', fontSize: 11 }, splitLine: { lineStyle: { color: '#1C253A' } } },
+                { type: 'value', axisLabel: { color: '#D6B67A', fontSize: 11 }, splitLine: { show: false } },
+              ],
+              series: [
+                {
+                  name: '破幕抽数',
+                  type: 'bar',
+                  barWidth: 26,
+                  itemStyle: { color: '#D6B67A', borderRadius: [4, 4, 0, 0] },
+                  label: { show: true, position: 'top', color: '#F2E3C2', fontSize: 11, fontFamily: 'JetBrains Mono' },
+                  data: values,
+                },
+                {
+                  name: '期望出金',
+                  type: 'line',
+                  yAxisIndex: 1,
+                  symbolSize: 7,
+                  itemStyle: { color: '#60A5FA' },
+                  lineStyle: { color: '#60A5FA', width: 2 },
+                  data: expected,
+                },
+              ],
+            });
+          }
+
+          if (pityChartRef.value) {
+            if (!pityChartInstance) pityChartInstance = echarts.init(pityChartRef.value);
+            const events = [];
+            for (const k of poolOrder) {
+              for (const ev of (analysis.value.pools[k]?.five_star_history || [])) {
+                events.push({ ...ev, pool_name: poolNameMap[k] });
+              }
+            }
+            events.sort((a, b) => a.gacha_time.localeCompare(b.gacha_time));
+
+            pityChartInstance.setOption({
+              backgroundColor: 'transparent',
+              tooltip: { trigger: 'axis', backgroundColor: '#101624', borderColor: '#D6B67A', textStyle: { color: '#DCE4F0', fontSize: 12 } },
+              grid: { left: 38, right: 16, top: 18, bottom: 48 },
+              xAxis: {
+                type: 'category',
+                data: events.map(e => e.item_name),
+                axisLabel: { color: '#DCE4F0', fontSize: 11, interval: 0, rotate: 14 },
+                axisLine: { lineStyle: { color: '#2B354D' } },
+              },
+              yAxis: { type: 'value', axisLabel: { color: '#8C9AB2', fontSize: 11 }, splitLine: { lineStyle: { color: '#1C253A' } } },
+              series: [
+                {
+                  name: '出金抽数',
+                  type: 'bar',
+                  barMaxWidth: 28,
+                  label: { show: true, position: 'top', color: '#F2E3C2', fontSize: 11, fontFamily: 'JetBrains Mono' },
+                  data: events.map(e => ({
+                    value: e.pity_since_last_5star,
+                    itemStyle: {
+                      color: e.color_tier === 'green' ? '#34D399' : e.color_tier === 'orange' ? '#F59E0B' : '#F43F5E',
+                      borderRadius: [4, 4, 0, 0],
+                    },
+                  })),
+                },
+              ],
+            });
+          }
+        }
+
+        function exportUigf(allAccounts = false) {
+          if (allAccounts) {
+            window.location.href = '/api/export/uigf?all_accounts=true';
+            return;
+          }
+          if (!activeUid.value) return;
+          window.location.href = `/api/export/uigf?uid=${encodeURIComponent(activeUid.value)}`;
+        }
+
+        async function importUigf(event) {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          try {
+            const json = JSON.parse(await file.text());
+            const res = await fetch('/api/import/uigf', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(json),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || '导入失败');
+            showToast(`导入成功：新增 ${data.inserted} 条，去重跳过 ${data.skipped} 条`);
+            if (data.uids?.length) activeUid.value = data.uids[0];
+            await loadAnalysis();
+          } catch (err) {
+            showToast('导入失败：' + err.message, 'error');
+          } finally {
+            event.target.value = '';
+          }
+        }
+
+        async function loadConfig() {
+          const res = await fetch('/api/config');
+          const cfg = await res.json();
+          proxyForm.value = {
+            mode: cfg.proxy.mode,
+            process_name: cfg.proxy.process_name,
+            sniffer_mode: cfg.proxy.sniffer_mode,
+            target_url_pattern: cfg.proxy.target_api.url_pattern || '',
+          };
+        }
+
+        async function saveProxyConfig() {
+          const res = await fetch('/api/config', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(proxyForm.value),
+          });
+          if (res.ok) {
+            showToast('高级配置已保存');
+            await refreshProxyStatus();
+          }
+        }
+
+        async function refreshProxyStatus() {
+          const res = await fetch('/api/proxy/status');
+          const data = await res.json();
+          proxyStatus.value = data.proxy;
+          fetcherStatus.value = data.fetcher;
+          certStatus.value = data.cert;
+          if (data.fetcher.status === 'completed' && data.fetcher.total_inserted > 0) {
+            await loadAnalysis();
+          }
+        }
+
+        async function installCertOneClick() {
+          installingCert.value = true;
+          showToast('已弹出 Windows 证书确认窗口，请点击「是」完成安装。');
+          try {
+            const res = await fetch('/api/cert/install', { method: 'POST' });
+            const data = await res.json();
+            if (data.ok) {
+              certStatus.value = data.cert;
+              showToast('证书安装成功！现在可以进行第二步了。');
+            } else {
+              showToast(data.detail || '未完成安装，请重试并在弹窗中点击「是」。', 'error');
+            }
+          } catch (err) {
+            showToast('证书安装请求失败：' + err, 'error');
+          } finally {
+            installingCert.value = false;
+            await refreshProxyStatus();
+          }
+        }
+
+        async function uninstallCertOneClick() {
+          try {
+            const res = await fetch('/api/cert/uninstall', { method: 'POST' });
+            const data = await res.json();
+            if (data.ok) {
+              certStatus.value = data.cert;
+              showToast('已从当前用户受信任根证书存储卸载 mitmproxy 证书。');
+            } else {
+              showToast(data.detail || '卸载未完成，请重试。', 'error');
+            }
+          } catch (err) {
+            showToast('卸载请求失败：' + err, 'error');
+          }
+        }
+
+        async function startProxy() {
+          const res = await fetch('/api/proxy/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              mode: proxyForm.value.mode,
+              process_name: proxyForm.value.process_name,
+              sniffer_mode: proxyForm.value.sniffer_mode,
+            }),
+          });
+          proxyStatus.value = (await res.json()).proxy;
+          showToast('监听已开启（兼容 TUN）！现在切回游戏点开 4 个卡池的「破幕记录」即可。');
+        }
+
+        async function stopProxy() {
+          const res = await fetch('/api/proxy/stop', { method: 'POST' });
+          proxyStatus.value = (await res.json()).proxy;
+          showToast('监听已停止，Windows 系统代理已自动还原。');
+        }
+
+        async function finishSyncAndView() {
+          if (proxyStatus.value.state === 'running' || proxyStatus.value.state === 'starting') {
+            await stopProxy();
+          }
+          await loadAnalysis();
+          switchTab('dashboard');
+        }
+
+        async function refreshSamples() {
+          const res = await fetch(`/api/proxy/samples?only_matched=${onlyMatchedSamples.value}`);
+          samples.value = (await res.json()).samples || [];
+        }
+
+        async function clearSamples() {
+          await fetch('/api/proxy/samples', { method: 'DELETE' });
+          samples.value = [];
+          showToast('样本已清空');
+        }
+
+        async function selectSampleAsTarget(sample) {
+          const pattern = `${sample.host}${sample.path}`;
+          const res = await fetch('/api/proxy/select-target', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url_pattern: pattern, method: sample.method }),
+          });
+          if (res.ok) {
+            proxyForm.value.target_url_pattern = pattern;
+            showToast(`已将目标 API 设为 ${pattern}`);
+            await refreshProxyStatus();
+          }
+        }
+
+        async function loadRecords() {
+          const params = new URLSearchParams({ limit: String(recordsLimit), offset: String(recordsOffset.value) });
+          if (activeUid.value) params.set('uid', activeUid.value);
+          if (recordsPoolFilter.value) params.set('pool_type', recordsPoolFilter.value);
+          const res = await fetch(`/api/records?${params.toString()}`);
+          const data = await res.json();
+          recordsList.value = (data.items || []).filter(r => r.pool_type !== 'beginner');
+          recordsTotal.value = data.total || 0;
+        }
+
+        function prevRecordsPage() {
+          recordsOffset.value = Math.max(0, recordsOffset.value - recordsLimit);
+          loadRecords();
+        }
+        function nextRecordsPage() {
+          if (recordsOffset.value + recordsLimit < recordsTotal.value) {
+            recordsOffset.value += recordsLimit;
+            loadRecords();
+          }
+        }
+
+        function switchTab(id) {
+          activeTab.value = id;
+          if (id === 'dashboard') {
+            nextTick(() => {
+              poolChartInstance?.resize();
+              pityChartInstance?.resize();
+            });
+          } else if (id === 'sync') {
+            refreshProxyStatus();
+            loadAnalysis();
+          } else if (id === 'records') {
+            loadRecords();
+          }
+        }
+
+        onMounted(async () => {
+          await Promise.all([loadCharAssets(), loadAnalysis(), loadConfig(), refreshProxyStatus(), refreshSamples()]);
+          window.addEventListener('resize', () => {
+            poolChartInstance?.resize();
+            pityChartInstance?.resize();
+          });
+          setInterval(() => {
+            if (activeTab.value === 'sync' || proxyStatus.value.state === 'running' || fetcherStatus.value.status === 'running') {
+              refreshProxyStatus();
+              if (proxyStatus.value.state === 'running') loadAnalysis();
+            }
+          }, 2500);
+        });
+
+        return {
+          activeTab,
+          tabs,
+          poolOrder,
+          poolNameMap,
+          charAssets,
+          portraitModal,
+          getCharAsset,
+          getItemAsset,
+          getPoolThemeColor,
+          getPoolThemeStyle,
+          openPortraitModal,
+          selectedPoolFilter,
+          visiblePools,
+          totalMainPulls,
+          totalMain5Star,
+          totalMain4Star,
+          totalMainUp5Star,
+          totalMainOffBanner,
+          totalExpected5Star,
+          totalExpectedUp5Star,
+          totalLuckDelta5Star,
+          totalLuckDeltaUp5Star,
+          featuredAvatarUrl,
+          featuredPortraitUrl,
+          luckBadge,
+          formatDelta,
+          deltaClass,
+          uids,
+          activeUid,
+          analysis,
+          toast,
+          certStatus,
+          installingCert,
+          proxyStatus,
+          fetcherStatus,
+          proxyForm,
+          samples,
+          onlyMatchedSamples,
+          recordsList,
+          recordsTotal,
+          recordsPoolFilter,
+          recordsOffset,
+          recordsLimit,
+          poolChartRef,
+          pityChartRef,
+          copyText,
+          pityBarClass,
+          tierBarClass,
+          tierTextClass,
+          proxyStateClass,
+          loadAnalysis,
+          exportUigf,
+          importUigf,
+          saveProxyConfig,
+          refreshProxyStatus,
+          installCertOneClick,
+          uninstallCertOneClick,
+          startProxy,
+          stopProxy,
+          finishSyncAndView,
+          refreshSamples,
+          clearSamples,
+          selectSampleAsTarget,
+          loadRecords,
+          prevRecordsPage,
+          nextRecordsPage,
+          switchTab,
+        };
+      },
+    }).mount('#app');
+  </script>
+</body>
+</html>

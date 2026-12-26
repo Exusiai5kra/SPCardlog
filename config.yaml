@@ -1,0 +1,70 @@
+server:
+  host: 127.0.0.1
+  port: 8765
+  db_path: data/spcardlog.db
+proxy:
+  mode: regular
+  auto_system_proxy: true
+  auto_stop_on_capture: false
+  process_name: SilverPalaceClient-Win64-Shipping.exe,EpicWebHelper.exe,SilverPalaceClient.exe
+  fallback_host: 127.0.0.1
+  fallback_port: 8899
+  sniffer_mode: false
+  allowed_hosts:
+  - happyelement.com.cn
+  - happyelements.com
+  - leyuansu.com
+  - elementagames.com
+  samples_path: logs/captured_samples.json
+  max_samples: 100
+  url_keywords:
+  - gacha
+  - get_list
+  - record
+  - history
+  - curtain
+  - draw
+  - pull
+  - summon
+  - banner
+  url_regexes: []
+  target_api:
+    url_pattern: /server/index.php/gacha/get_list
+    method: GET
+    pool_param: ''
+    page_param: page
+    size_param: ''
+    cursor_param: cursor
+    page_size: 20
+    request_interval_ms: 400
+    max_pages_per_pool: 200
+    pool_mapping:
+      '1': limited_char
+      '2': limited_weapon
+      '3': standard_char
+      '4': standard_weapon
+      '5': beginner
+    response_mapping:
+      list_path: data.log_data
+      next_cursor_path: data.next_cursor
+      total_page_path: data.total_page
+      id_field: id
+      uid_field: uid
+      name_field: item_name
+      item_type_field: item_type_name
+      rarity_field: level
+      is_up_field: is_up
+      time_field: date
+      pool_field: pool_type_name
+game:
+  standard_5star_items:
+  - 维克多·灰烬
+  - 艾琳·雾钟
+  - 赫伯特·银栓
+  - 塞西莉亚·旧约
+  - 伦纳德·黑鸦
+  limited_5star_items:
+  - 奥菲莉亚·银幕
+  - 阿加莎·红雾
+  - 格雷戈里·白夜
+  - 莫里斯·深钟

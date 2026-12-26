@@ -1,0 +1,198 @@
+{
+  "backgrounds": {
+    "hero": "/static/assets/bg_hero.jpg",
+    "char": "https://silverpalace.leyuansu.com/_nuxt/char_bg.sywQH8NU.jpg"
+  },
+  "characters": {
+    "侦探": {
+      "index": 1,
+      "full_name": "侦探",
+      "career": "乌鸦的白喙",
+      "quote": "“切入正题吧，在你死无对证之前。”",
+      "avatar": "/static/assets/chars/char_avatar_1.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_1.BlRyxZmh.png"
+    },
+    "阿芙": {
+      "index": 2,
+      "full_name": "阿芙·女仆",
+      "career": "为你而生的故事",
+      "quote": "“女仆最重要的工作，就是保护主人！”",
+      "avatar": "/static/assets/chars/char_avatar_2.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_2.C3aRv7FK.png"
+    },
+    "尔阁": {
+      "index": 3,
+      "full_name": "尔阁·酒保",
+      "career": "阿耳戈斯之眼",
+      "quote": "“我随时待命哦，老板。不管是打架，还是考试时递个小抄。”",
+      "avatar": "/static/assets/chars/char_avatar_3.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_3.BVO2aTFZ.png"
+    },
+    "厄什栗": {
+      "index": 4,
+      "full_name": "厄什栗",
+      "career": "蝼蚁的复仇",
+      "quote": "“你咎由自取，我罪有应得……哈哈哈，我们还真是相配啊！”",
+      "avatar": "/static/assets/chars/char_avatar_4.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_4.BwBHX7Rl.png"
+    },
+    "馨西亚": {
+      "index": 5,
+      "full_name": "馨西亚",
+      "career": "未熟的金枝",
+      "quote": "“贵族里有些年纪比我大的人还要叫我姨姨呢！侦探，要不你也叫叫看？”",
+      "avatar": "/static/assets/chars/char_avatar_5.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_5.7zT1VTg7.png"
+    },
+    "法索": {
+      "index": 6,
+      "full_name": "法索",
+      "career": "科学柳叶刀",
+      "quote": "“生命对我总是十分严厉，相比起来……死亡要亲切许多。”",
+      "avatar": "/static/assets/chars/char_avatar_6.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_6.DyLxpzd5.png"
+    },
+    "劳伦": {
+      "index": 7,
+      "full_name": "劳伦",
+      "career": "不可或缺的一角",
+      "quote": "“和我一起去禁足那些小崽子吧——然后放个不被打扰的假。”",
+      "avatar": "/static/assets/chars/char_avatar_7.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_7.C9p183YM.png"
+    },
+    "红蔷薇": {
+      "index": 8,
+      "full_name": "红蔷薇·舞者",
+      "avatar": "/static/assets/chars/char_avatar_8.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_8.wLS1puO8.png"
+    },
+    "库拉蒂": {
+      "index": 9,
+      "full_name": "库拉蒂·骑士",
+      "avatar": "/static/assets/chars/char_avatar_9.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_9.DXK4ZG0x.png"
+    },
+    "雷可司": {
+      "index": 10,
+      "full_name": "雷可司·督察",
+      "avatar": "/static/assets/chars/char_avatar_10.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_10.CoaWHny7.png"
+    },
+    "边沁": {
+      "index": 11,
+      "full_name": "边沁·秘书",
+      "avatar": "/static/assets/chars/char_avatar_11.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_11.CGFS5Ryu.png"
+    },
+    "格林": {
+      "index": 12,
+      "full_name": "格林·记者",
+      "avatar": "/static/assets/chars/char_avatar_12.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_12.3v6i62hf.png"
+    },
+    "咯噔队长": {
+      "index": 13,
+      "full_name": "咯噔队长·维修工",
+      "avatar": "/static/assets/chars/char_avatar_13.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_13.DaIAvJBB.png"
+    },
+    "古科": {
+      "index": 14,
+      "full_name": "古科·学徒",
+      "avatar": "/static/assets/chars/char_avatar_14.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_14.DTur1KG1.png"
+    },
+    "摩戈": {
+      "index": 8,
+      "full_name": "摩戈·守墓人",
+      "career": "窥心的魔女",
+      "quote": "“你来了。我会注视你的灵魂，铭记你的存在，一如既往。”",
+      "avatar": "/static/assets/chars/char_avatar_8.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_8.wLS1puO8.png"
+    },
+    "考狄莱": {
+      "index": 9,
+      "full_name": "考狄莱·坏学生",
+      "career": "艰难时刻",
+      "quote": "“现在你也是我们一伙儿的了，要不要在墙上涂鸦留个纪念？”",
+      "avatar": "/static/assets/chars/char_avatar_9.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_9.DXK4ZG0x.png"
+    },
+    "梭闪": {
+      "index": 10,
+      "full_name": "梭闪·信使",
+      "career": "迷途不鸣鸟",
+      "quote": "“书信是，情感寄托。收到信的人，开心，我也，开心。”",
+      "avatar": "/static/assets/chars/char_avatar_10.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_10.CoaWHny7.png"
+    },
+    "菲斯": {
+      "index": 11,
+      "full_name": "菲斯·招待",
+      "career": "河中不系舟",
+      "quote": "“哈欠……奇怪，怎么一到平时上班的地方，就觉得困呢？”",
+      "avatar": "/static/assets/chars/char_avatar_11.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_11.CGFS5Ryu.png"
+    },
+    "蓝舌": {
+      "index": 12,
+      "full_name": "蓝舌·军师",
+      "career": "口蜜剑",
+      "quote": "“哪一个更致命？阴影中萌生的恶语，还是身后之人刺出的屠刀……”",
+      "avatar": "/static/assets/chars/char_avatar_12.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_12.3v6i62hf.png"
+    },
+    "汀思黎": {
+      "index": 13,
+      "full_name": "汀思黎·优等生",
+      "career": "远大前程",
+      "quote": "“完美的设计只是起点。真正伟大的发明家，我还离得很远。”",
+      "avatar": "/static/assets/chars/char_avatar_13.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_13.DaIAvJBB.png"
+    },
+    "灰姑娘": {
+      "index": 4,
+      "full_name": "『灰姑娘』· 厄什栗",
+      "career": "蝼蚁的复仇",
+      "quote": "“你咎由自取，我罪有应得……哈哈哈，我们还真是相配啊！”",
+      "avatar": "/static/assets/chars/char_avatar_4.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_4.BwBHX7Rl.png"
+    },
+    "馨西亚二世": {
+      "index": 5,
+      "full_name": "馨西亚二世 · 千金",
+      "career": "未熟的金枝",
+      "quote": "“贵族里有些年纪比我大的人还要叫我姨姨呢！侦探，要不你也叫叫看？”",
+      "avatar": "/static/assets/chars/char_avatar_5.png",
+      "portrait": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_5.7zT1VTg7.png"
+    }
+  },
+  "motives": {
+    "石中流火之谜": {
+      "full_name": "《石中流火之谜》· 灰姑娘专属五星动机",
+      "avatar": "/static/assets/motive_shizhongliuhuo.png",
+      "portrait": "/static/assets/motive_shizhongliuhuo.png"
+    },
+    "_default_5star": {
+      "full_name": "五星动机卡",
+      "avatar": "/static/assets/motive_shizhongliuhuo.png",
+      "portrait": "/static/assets/motive_shizhongliuhuo.png"
+    },
+    "_default": {
+      "full_name": "白银之城 · 动机档案",
+      "avatar": "/static/assets/banner_silverpalace.png",
+      "portrait": "/static/assets/banner_silverpalace.png"
+    },
+    "小红帽之谜": {
+      "full_name": "《小红帽之谜》· 五星动机",
+      "avatar": "/static/assets/motive_shizhongliuhuo.png",
+      "portrait": "/static/assets/motive_shizhongliuhuo.png"
+    }
+  },
+  "pool_backdrops": {
+    "limited_char": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_4.BwBHX7Rl.png",
+    "limited_weapon": "/static/assets/motive_shizhongliuhuo.png",
+    "standard_char": "https://silverpalace.leyuansu.com/_nuxt/char_2d_img_5.7zT1VTg7.png",
+    "standard_weapon": "/static/assets/banner_silverpalace.png"
+  }
+}

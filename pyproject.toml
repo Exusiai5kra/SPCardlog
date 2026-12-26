@@ -1,0 +1,25 @@
+[project]
+name = "spcardlog"
+version = "0.1.0"
+description = "《白银之城》(Silver Palace) 破幕（抽卡）记录拦截与可视化统计工具"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "httpx>=0.27.2",
+    "mitmproxy>=11.0.0",
+    "pyyaml>=6.0.2",
+    "pydantic>=2.9.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
