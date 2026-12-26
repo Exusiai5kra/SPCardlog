@@ -6,8 +6,8 @@
 
 **纯本地运行 · 绿色便携 · 兼容 TUN · 官方角色/动机头像 · 歪常驻不重置 100 抽大保底分析**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Exusiai5kra/SPCardHistory/ci.yml?label=Tests)](../../actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Exusiai5kra/SPCardHistory?label=Download)](../../releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/Exusiai5kra/SPCardlog/ci.yml?label=Tests)](../../actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Exusiai5kra/SPCardlog?label=Download)](../../releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6)](#)
 
 </div>
