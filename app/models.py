@@ -95,25 +95,65 @@ POOL_NAME_TO_KEY: dict[str, PoolType] = {
 }
 
 
+def normalize_item_type(raw_type: str) -> str:
+    """Normalize multilingual item_type_name into canonical '角色' or '动机'."""
+    cleaned = str(raw_type or "").strip()
+    lowered = cleaned.lower()
+    if any(k in cleaned for k in ("动机", "動機", "武器", "モチーフ", "동기")) or any(
+        k in lowered for k in ("motive", "weapon", "mystery")
+    ):
+        return "动机"
+    if any(k in cleaned for k in ("角色", "キャラクター", "캐릭터", "人物")) or any(
+        k in lowered for k in ("character", "char", "partner", "detective")
+    ):
+        return "角色"
+    return cleaned or "角色"
+
+
 def normalize_pool_type(raw_pool: str) -> PoolType:
-    """Normalize pool name or key into canonical PoolType."""
+    """Normalize multilingual pool name or key into canonical PoolType (CN + Global)."""
     cleaned = str(raw_pool).strip()
     if cleaned in POOL_META:
         return cleaned  # type: ignore[return-value]
     if cleaned in POOL_NAME_TO_KEY:
         return POOL_NAME_TO_KEY[cleaned]
-    # Substring matching for real Silver Palace pool_type_name variants
-    if "限时剧目" in cleaned or ("限时" in cleaned and "角色" in cleaned):
-        return "limited_char"
-    if "限时独白" in cleaned or ("限时" in cleaned and ("动机" in cleaned or "武器" in cleaned)):
-        return "limited_weapon"
-    if "固定剧目" in cleaned or ("常驻" in cleaned and "角色" in cleaned):
-        return "standard_char"
-    if "固定独白" in cleaned or ("常驻" in cleaned and ("动机" in cleaned or "武器" in cleaned)):
-        return "standard_weapon"
-    if "新手" in cleaned or "启幕" in cleaned:
-        return "beginner"
+
     lowered = cleaned.lower()
+
+    # Simplified / Traditional Chinese & Japanese substring matching
+    if any(k in cleaned for k in ("限时剧目", "限時劇目", "限定劇目", "限定演目", "한정 극목")) or (
+        any(k in cleaned for k in ("限时", "限時", "限定")) and any(k in cleaned for k in ("角色", "剧目", "劇目"))
+    ):
+        return "limited_char"
+    if any(k in cleaned for k in ("限时独白", "限時獨白", "限定独白", "限定獨白", "한정 독백")) or (
+        any(k in cleaned for k in ("限时", "限時", "限定")) and any(k in cleaned for k in ("动机", "動機", "武器", "独白", "獨白"))
+    ):
+        return "limited_weapon"
+    if any(k in cleaned for k in ("固定剧目", "固定劇目", "常驻剧目", "常駐劇目", "恒常劇目", "고정 극목")) or (
+        any(k in cleaned for k in ("固定", "常驻", "常駐", "恒常", "常設")) and any(k in cleaned for k in ("角色", "剧目", "劇目"))
+    ):
+        return "standard_char"
+    if any(k in cleaned for k in ("固定独白", "固定獨白", "常驻独白", "常駐獨白", "恒常独白", "고정 독백")) or (
+        any(k in cleaned for k in ("固定", "常驻", "常駐", "恒常", "常設")) and any(k in cleaned for k in ("动机", "動機", "武器", "独白", "獨白"))
+    ):
+        return "standard_weapon"
+    if any(k in cleaned for k in ("新手", "启幕", "啟幕", "初心者", "신규")):
+        return "beginner"
+
+    # Global English / multilingual keyword matching
+    is_limited = any(k in lowered for k in ("limited", "event", "featured", "spotlight"))
+    is_standard = any(k in lowered for k in ("permanent", "standard", "fixed", "regular"))
+    is_weapon = any(k in lowered for k in ("monologue", "soliloquy", "motive", "weapon"))
+    is_char = any(k in lowered for k in ("repertoire", "play", "act", "drama", "character", "char"))
+    if is_limited and is_weapon:
+        return "limited_weapon"
+    if is_limited and is_char:
+        return "limited_char"
+    if is_standard and is_weapon:
+        return "standard_weapon"
+    if is_standard and is_char:
+        return "standard_char"
+
     alias_map: dict[str, PoolType] = {
         "1": "limited_char",
         "2": "limited_weapon",

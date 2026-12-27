@@ -473,3 +473,28 @@ def test_multi_account_uigf_export_import_merge(tmp_path: Path) -> None:
     assert set(repo2.list_uids()) == {"uid_A", "uid_B"}
     assert repo2.count_records(uid="uid_A") == 8
     assert repo2.count_records(uid="uid_B") == 4
+
+
+def test_global_multilingual_pool_and_item_normalization() -> None:
+    from app.models import normalize_item_type, normalize_pool_type
+
+    # Traditional Chinese
+    assert normalize_pool_type("限時劇目") == "limited_char"
+    assert normalize_pool_type("限時獨白") == "limited_weapon"
+    assert normalize_pool_type("固定劇目") == "standard_char"
+    assert normalize_pool_type("固定獨白") == "standard_weapon"
+
+    # English (Global)
+    assert normalize_pool_type("Limited Repertoire") == "limited_char"
+    assert normalize_pool_type("Limited Monologue") == "limited_weapon"
+    assert normalize_pool_type("Permanent Repertoire") == "standard_char"
+    assert normalize_pool_type("Standard Monologue") == "standard_weapon"
+
+    # Japanese
+    assert normalize_pool_type("限定劇目") == "limited_char"
+    assert normalize_pool_type("限定独白") == "limited_weapon"
+
+    # Item types
+    assert normalize_item_type("動機") == "动机"
+    assert normalize_item_type("Motive") == "动机"
+    assert normalize_item_type("Character") == "角色"

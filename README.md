@@ -4,7 +4,7 @@
 
 # SPCardlog · 《白银之城》破幕记录统计工具
 
-**纯本地运行 · 绿色便携 · 兼容 TUN · 官方角色/动机头像 · 歪常驻不重置 100 抽大保底分析**
+**纯本地运行 · 绿色便携 · 国服 / 国际服全语言通用 · 兼容 TUN · 歪常驻不重置 100 抽大保底分析**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Exusiai5kra/SPCardlog/ci.yml?label=Tests)](../../actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Exusiai5kra/SPCardlog?label=Download)](../../releases/latest)

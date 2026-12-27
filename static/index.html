@@ -7,7 +7,6 @@
   <title>《白银之城》破幕档案局 · Silver Palace</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -55,19 +54,22 @@
       inset: 0;
       z-index: -1;
       background:
-        radial-gradient(ellipse at 50% 0%, rgba(214, 182, 122, 0.12), transparent 55%),
-        linear-gradient(180deg, rgba(9, 12, 20, 0.55) 0%, rgba(9, 12, 20, 0.94) 52%, #090C14 100%);
+        linear-gradient(rgba(214, 182, 122, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(214, 182, 122, 0.03) 1px, transparent 1px),
+        radial-gradient(ellipse at 50% 0%, rgba(214, 182, 122, 0.10), transparent 55%),
+        linear-gradient(180deg, rgba(9, 12, 20, 0.65) 0%, rgba(9, 12, 20, 0.96) 52%, #090C14 100%);
+      background-size: 26px 26px, 26px 26px, 100% 100%, 100% 100%;
       pointer-events: none;
     }
     .sp-card {
-      background: linear-gradient(165deg, rgba(22, 31, 50, 0.88), rgba(13, 18, 30, 0.94));
-      border: 1px solid rgba(214, 182, 122, 0.24);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(242, 227, 194, 0.08);
+      background: linear-gradient(165deg, rgba(20, 26, 40, 0.92), rgba(12, 16, 26, 0.97));
+      border: 1px solid rgba(214, 182, 122, 0.22);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(242, 227, 194, 0.06);
       backdrop-filter: blur(8px);
       position: relative;
     }
     .sp-card:hover {
-      border-color: rgba(214, 182, 122, 0.42);
+      border-color: rgba(214, 182, 122, 0.45);
     }
     .sp-divider {
       height: 1px;
@@ -197,6 +199,13 @@
                     {{ proxyStatus.state === 'running' ? '● 正在监听破幕记录...' : '一键同步破幕记录' }}
                   </button>
                   <button
+                    @click="copySummaryText"
+                    :disabled="!analysis || totalMainPulls === 0"
+                    class="px-3 py-1.5 rounded-lg text-xs bg-parlor/90 hover:bg-parlor text-giltlight border border-gilt/35 transition cursor-pointer disabled:opacity-40"
+                  >
+                    复制战绩摘要
+                  </button>
+                  <button
                     @click="exportUigf(false)"
                     :disabled="!activeUid"
                     class="px-3 py-1.5 rounded-lg text-xs bg-parlor/90 hover:bg-parlor text-silver border border-gilt/25 transition cursor-pointer disabled:opacity-40"
@@ -314,7 +323,13 @@
                 : 'bg-manor/85 text-mist border-gilt/20 hover:text-giltlight hover:border-gilt/40'"
             >
               <span>{{ poolNameMap[pk] }}</span>
-              <span class="font-mono text-[11px] opacity-80">{{ analysis.pools[pk]?.total_pulls || 0 }}</span>
+              <span class="font-mono text-[11px] opacity-80">{{ analysis.pools[pk]?.total_pulls || 0 }}抽</span>
+              <span
+                class="font-mono text-[10px] px-1.5 py-0.2 rounded"
+                :class="selectedPoolFilter === pk ? 'bg-abyss/20 text-abyss' : 'bg-abyss/70 text-gilt'"
+              >
+                {{ pk === 'limited_char' ? (analysis.pools[pk]?.limited_up_pity || 0) + '/100' : (analysis.pools[pk]?.pity_since_last_5star || 0) + '/' + (analysis.pools[pk]?.hard_pity || 80) }}
+              </span>
             </button>
           </div>
 
@@ -443,6 +458,29 @@
                     </div>
                   </div>
 
+                  <!-- Endfield-Style Compact Rarity Distribution Stacked Ratio Bar -->
+                  <div v-if="analysis.pools[poolKey].total_pulls > 0" class="mb-4 bg-abyss/65 border border-filigree/80 rounded-lg px-3 py-2">
+                    <div class="flex items-center justify-between text-[10px] font-mono text-mist mb-1.5">
+                      <span>稀有度占比</span>
+                      <div class="flex items-center gap-3">
+                        <span class="text-gilt">★5 {{ analysis.pools[poolKey].five_star_count }} ({{ analysis.pools[poolKey].five_star_rate }}%)</span>
+                        <span class="text-purple-300">★4 {{ analysis.pools[poolKey].four_star_count }} ({{ ((analysis.pools[poolKey].four_star_count / analysis.pools[poolKey].total_pulls) * 100).toFixed(1) }}%)</span>
+                        <span class="text-slate-400">★3 {{ analysis.pools[poolKey].three_star_count }}</span>
+                      </div>
+                    </div>
+                    <div class="w-full h-1.5 bg-parlor rounded-sm overflow-hidden flex">
+                      <div
+                        class="h-full bg-gilt"
+                        :style="{ width: Math.max(analysis.pools[poolKey].five_star_count ? 2 : 0, (analysis.pools[poolKey].five_star_count / analysis.pools[poolKey].total_pulls) * 100) + '%' }"
+                      ></div>
+                      <div
+                        class="h-full bg-purple-400"
+                        :style="{ width: ((analysis.pools[poolKey].four_star_count / analysis.pools[poolKey].total_pulls) * 100) + '%' }"
+                      ></div>
+                      <div class="h-full bg-slate-600/70 flex-1"></div>
+                    </div>
+                  </div>
+
                   <!-- 5-Star History List with Official Character Avatars -->
                   <div class="sp-divider my-3.5"></div>
                   <div>
@@ -458,11 +496,14 @@
                       该卡池暂无五星出货记录
                     </div>
 
-                    <div v-else class="space-y-2.5">
+                    <div v-else class="grid grid-cols-1 gap-2.5" :class="analysis.pools[poolKey].five_star_history.length >= 4 ? 'md:grid-cols-2' : ''">
                       <div
                         v-for="ev in [...analysis.pools[poolKey].five_star_history].reverse()"
                         :key="ev.record_id"
-                        class="flex items-center gap-3.5 bg-abyss/75 border border-gilt/20 rounded-xl px-3.5 py-2.5"
+                        class="flex items-center gap-3.5 bg-abyss/78 border border-gilt/20 rounded-xl px-3.5 py-2.5 border-l-2"
+                        :class="(poolKey === 'limited_char' || poolKey === 'limited_weapon')
+                          ? (ev.is_up ? 'border-l-gilt' : 'border-l-rose-500')
+                          : 'border-l-gilt/60'"
                       >
                         <!-- Official Character Avatar or Official Motive Card -->
                         <div class="relative w-12 h-12 rounded-xl bg-gradient-to-br from-gilt/25 to-abyss border border-gilt/55 overflow-hidden flex items-center justify-center shrink-0 shadow">
@@ -491,6 +532,7 @@
                             <div class="flex items-center gap-2 truncate">
                               <span class="font-serif text-sm font-bold text-giltlight truncate">{{ ev.item_name }}</span>
                               <span class="text-[10px] px-1.5 py-0.2 rounded bg-parlor text-mist border border-filigree">{{ ev.item_type }}</span>
+                              <span class="text-[10px] font-mono text-mist/80">#{{ ev.pull_index }}</span>
                             </div>
                             <span class="text-[10px] font-mono text-mist shrink-0">{{ ev.gacha_time.slice(5, 16) }}</span>
                           </div>
@@ -802,6 +844,31 @@
                 </h2>
                 <p class="text-[11px] text-mist font-mono mt-0.5">本池共 {{ recordsTotal }} 条记录</p>
               </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="flex items-center gap-1 bg-abyss/80 border border-filigree rounded-lg p-0.5 text-xs">
+                  <button
+                    @click="recordsRarityFilter = 0"
+                    class="px-2.5 py-1 rounded-md transition cursor-pointer"
+                    :class="recordsRarityFilter === 0 ? 'bg-gilt text-abyss font-bold' : 'text-mist hover:text-silver'"
+                  >全部</button>
+                  <button
+                    @click="recordsRarityFilter = 5"
+                    class="px-2.5 py-1 rounded-md transition cursor-pointer"
+                    :class="recordsRarityFilter === 5 ? 'bg-gilt text-abyss font-bold' : 'text-gilt/80 hover:text-giltlight'"
+                  >★5</button>
+                  <button
+                    @click="recordsRarityFilter = 4"
+                    class="px-2.5 py-1 rounded-md transition cursor-pointer"
+                    :class="recordsRarityFilter === 4 ? 'bg-purple-400 text-abyss font-bold' : 'text-purple-300/80 hover:text-purple-200'"
+                  >★4</button>
+                </div>
+                <input
+                  v-model="recordsSearchQuery"
+                  type="text"
+                  placeholder="搜索角色/动机名..."
+                  class="bg-abyss/85 border border-filigree focus:border-gilt rounded-lg px-3 py-1 text-xs text-silver placeholder-mist/60 focus:outline-none w-40"
+                />
+              </div>
             </div>
 
         <div class="overflow-x-auto">
@@ -817,7 +884,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-filigree/50">
-              <tr v-for="r in recordsList" :key="r.record_id" class="hover:bg-parlor/50">
+              <tr v-for="r in filteredRecordsList" :key="r.record_id" class="hover:bg-parlor/50">
                 <td class="py-2 px-3 font-mono text-mist">{{ r.gacha_time }}</td>
                 <td class="py-2 px-3 text-silver">{{ poolNameMap[r.pool_type] || r.pool_type }}</td>
                 <td class="py-2 px-3">
@@ -913,8 +980,19 @@
         const recordsList = ref([]);
         const recordsTotal = ref(0);
         const recordsPoolFilter = ref('limited_char');
+        const recordsRarityFilter = ref(0);
+        const recordsSearchQuery = ref('');
         const recordsOffset = ref(0);
         const recordsLimit = 50;
+
+        const filteredRecordsList = computed(() => {
+          const q = recordsSearchQuery.value.trim().toLowerCase();
+          return recordsList.value.filter(r => {
+            if (recordsRarityFilter.value && r.rarity !== recordsRarityFilter.value) return false;
+            if (q && !(r.item_name || '').toLowerCase().includes(q)) return false;
+            return true;
+          });
+        });
 
         const poolChartRef = ref(null);
         const pityChartRef = ref(null);
@@ -1114,88 +1192,30 @@
           uids.value = data.uids || [];
           activeUid.value = data.active_uid || '';
           analysis.value = data.analysis;
-          await nextTick();
-          renderCharts();
         }
 
-        function renderCharts() {
+        async function copySummaryText() {
           if (!analysis.value || totalMainPulls.value === 0) return;
-
-          if (poolChartRef.value) {
-            if (!poolChartInstance) poolChartInstance = echarts.init(poolChartRef.value);
-            const names = poolOrder.map(k => poolNameMap[k]);
-            const values = poolOrder.map(k => analysis.value.pools[k]?.total_pulls || 0);
-            const expected = poolOrder.map(k => analysis.value.pools[k]?.expected_5star || 0);
-
-            poolChartInstance.setOption({
-              backgroundColor: 'transparent',
-              tooltip: { trigger: 'axis', backgroundColor: '#101624', borderColor: '#D6B67A', textStyle: { color: '#DCE4F0', fontSize: 12 } },
-              legend: { data: ['破幕抽数', '期望出金'], textStyle: { color: '#8C9AB2', fontSize: 11 }, bottom: 0 },
-              grid: { left: 38, right: 36, top: 18, bottom: 36 },
-              xAxis: { type: 'category', data: names, axisLabel: { color: '#DCE4F0', fontSize: 11 }, axisLine: { lineStyle: { color: '#2B354D' } } },
-              yAxis: [
-                { type: 'value', axisLabel: { color: '#8C9AB2', fontSize: 11 }, splitLine: { lineStyle: { color: '#1C253A' } } },
-                { type: 'value', axisLabel: { color: '#D6B67A', fontSize: 11 }, splitLine: { show: false } },
-              ],
-              series: [
-                {
-                  name: '破幕抽数',
-                  type: 'bar',
-                  barWidth: 26,
-                  itemStyle: { color: '#D6B67A', borderRadius: [4, 4, 0, 0] },
-                  label: { show: true, position: 'top', color: '#F2E3C2', fontSize: 11, fontFamily: 'JetBrains Mono' },
-                  data: values,
-                },
-                {
-                  name: '期望出金',
-                  type: 'line',
-                  yAxisIndex: 1,
-                  symbolSize: 7,
-                  itemStyle: { color: '#60A5FA' },
-                  lineStyle: { color: '#60A5FA', width: 2 },
-                  data: expected,
-                },
-              ],
-            });
+          const lines = [
+            `【《白银之城》破幕报告 · UID ${activeUid.value}】`,
+            `总计 ${totalMainPulls.value} 抽 | 五星 ${totalMain5Star.value} 金（期望 ${totalExpected5Star.value}，${formatDelta(totalLuckDelta5Star.value)}）| UP ${totalMainUp5Star.value}（期望 ${totalExpectedUp5Star.value}）| 平均 ${analysis.value.avg_pulls_per_5star ?? '-'} 抽/金`,
+          ];
+          for (const pk of poolOrder) {
+            const p = analysis.value.pools[pk];
+            if (!p || p.total_pulls === 0) continue;
+            const pityStr = pk === 'limited_char'
+              ? `限定保底 ${p.limited_up_pity}/100`
+              : `已垫 ${p.pity_since_last_5star}/${p.hard_pity}`;
+            const histStr = (p.five_star_history || [])
+              .map(ev => `${ev.item_name}(${ev.pity_since_last_5star}抽${pk.startsWith('limited') ? (ev.is_up ? '·UP' : '·歪') : ''})`)
+              .join('、') || '暂无五星';
+            lines.push(`• ${p.pool_name}：${p.total_pulls} 抽（${pityStr}）｜${histStr}`);
           }
-
-          if (pityChartRef.value) {
-            if (!pityChartInstance) pityChartInstance = echarts.init(pityChartRef.value);
-            const events = [];
-            for (const k of poolOrder) {
-              for (const ev of (analysis.value.pools[k]?.five_star_history || [])) {
-                events.push({ ...ev, pool_name: poolNameMap[k] });
-              }
-            }
-            events.sort((a, b) => a.gacha_time.localeCompare(b.gacha_time));
-
-            pityChartInstance.setOption({
-              backgroundColor: 'transparent',
-              tooltip: { trigger: 'axis', backgroundColor: '#101624', borderColor: '#D6B67A', textStyle: { color: '#DCE4F0', fontSize: 12 } },
-              grid: { left: 38, right: 16, top: 18, bottom: 48 },
-              xAxis: {
-                type: 'category',
-                data: events.map(e => e.item_name),
-                axisLabel: { color: '#DCE4F0', fontSize: 11, interval: 0, rotate: 14 },
-                axisLine: { lineStyle: { color: '#2B354D' } },
-              },
-              yAxis: { type: 'value', axisLabel: { color: '#8C9AB2', fontSize: 11 }, splitLine: { lineStyle: { color: '#1C253A' } } },
-              series: [
-                {
-                  name: '出金抽数',
-                  type: 'bar',
-                  barMaxWidth: 28,
-                  label: { show: true, position: 'top', color: '#F2E3C2', fontSize: 11, fontFamily: 'JetBrains Mono' },
-                  data: events.map(e => ({
-                    value: e.pity_since_last_5star,
-                    itemStyle: {
-                      color: e.color_tier === 'green' ? '#34D399' : e.color_tier === 'orange' ? '#F59E0B' : '#F43F5E',
-                      borderRadius: [4, 4, 0, 0],
-                    },
-                  })),
-                },
-              ],
-            });
+          try {
+            await navigator.clipboard.writeText(lines.join('\n'));
+            showToast('战绩摘要已复制到剪贴板，可直接粘贴分享！');
+          } catch {
+            showToast('复制失败，请检查浏览器剪贴板权限。', 'error');
           }
         }
 
@@ -1442,13 +1462,17 @@
           samples,
           onlyMatchedSamples,
           recordsList,
+          filteredRecordsList,
           recordsTotal,
           recordsPoolFilter,
+          recordsRarityFilter,
+          recordsSearchQuery,
           recordsOffset,
           recordsLimit,
           poolChartRef,
           pityChartRef,
           copyText,
+          copySummaryText,
           pityBarClass,
           tierBarClass,
           tierTextClass,

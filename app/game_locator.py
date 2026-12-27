@@ -14,10 +14,10 @@ def find_game_install_dir() -> Path | None:
     if not appdata:
         return None
     for folder in ("SilverPalaceLauncherCN", "SilverPalaceLauncherGlobal"):
-        binding_file = Path(appdata) / folder / "game_install_binding.conf.dat"
-        if not binding_file.exists():
-            continue
         try:
+            binding_file = Path(appdata) / folder / "game_install_binding.conf.dat"
+            if not binding_file.exists():
+                continue
             text = binding_file.read_text(encoding="utf-8", errors="ignore")
             first_line = text.strip().splitlines()[0]
             data = json.loads(first_line)

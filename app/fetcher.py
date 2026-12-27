@@ -14,7 +14,7 @@ import httpx
 from app.config import AppConfig, ResponseMappingConfig
 from app.database import GachaRepository, assign_deterministic_ids
 from app.game_locator import detect_latest_role_info
-from app.models import CapturedContext, GachaRecord, PoolType, normalize_pool_type
+from app.models import CapturedContext, GachaRecord, PoolType, normalize_item_type, normalize_pool_type
 
 logger = logging.getLogger("spcardlog.fetcher")
 
@@ -123,7 +123,7 @@ def parse_api_records(
 
         uid = str(entry.get(mapping.uid_field) or fallback_uid or "default_uid")
         gacha_time = str(entry.get(mapping.time_field) or datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
-        item_type = str(entry.get(mapping.item_type_field) or "角色")
+        item_type = normalize_item_type(str(entry.get(mapping.item_type_field) or "角色"))
         record_id = str(entry.get(mapping.id_field) or "").strip()
 
         normalized_items.append(
